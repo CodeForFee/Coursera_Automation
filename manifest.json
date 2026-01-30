@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Skipera - Coursera Auto Complete",
+  "version": "1.0.0",
+  "description": "Automatically complete Coursera videos and reading materials",
+  "permissions": [
+    "cookies",
+    "storage",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.coursera.org/*",
+    "https://*.coursera.org/*"
+  ],
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.coursera.org/*"],
+      "js": ["src/content/index.ts"],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_title": "Skipera"
+  }
+}
