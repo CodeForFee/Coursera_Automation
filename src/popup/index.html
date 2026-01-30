@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
@@ -8,11 +8,124 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="min-h-[500px] w-[400px] bg-black text-foreground antialiased selection:bg-neon-green selection:text-black">
-  <div id="root"></div>
-  <script type="module" src="./main.tsx"></script>
+<body>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-box" style="background: transparent; padding: 0;">
+      <img src="../../public/icon.png" alt="Logo" style="width: 100%; height: 100%; object-fit: contain;">
+    </div>
+    <div class="title-box">
+      <h1>Capysera</h1>
+    </div>
+  </div>
+
+  <div class="container">
+
+    <!-- Auth Status -->
+    <div id="auth-error" class="card status-card error hidden">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+      </svg>
+      <span>Please log in to Coursera</span>
+    </div>
+
+    <div id="connected-status" class="card status-card success hidden">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path
+          d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
+      </svg>
+      <span>Connected to System</span>
+    </div>
+
+    <!-- Error Message -->
+    <div id="error-message" class="card status-card error hidden">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z" />
+      </svg>
+      <span id="error-text">Error occurred</span>
+    </div>
+
+    <!-- Course Input -->
+    <div class="card">
+      <div class="stat-label" style="text-align: left; margin-bottom: 6px;">Target Course</div>
+      <div class="form-group">
+        <input type="text" id="course-slug" placeholder="Paste course slug here...">
+        <button id="reload-btn" class="btn btn-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 4v6h-6M1 20v-6h6" />
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Course Info -->
+    <div id="course-info-card" class="card hidden">
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div id="stats-videos" class="stat-value">-</div>
+          <div class="stat-label">Videos</div>
+        </div>
+        <div class="stat-item">
+          <div id="stats-readings" class="stat-value">-</div>
+          <div class="stat-label">Readings</div>
+        </div>
+        <div class="stat-item">
+          <div id="stats-tasks" class="stat-value">-</div>
+          <div class="stat-label">Tasks</div>
+        </div>
+      </div>
+
+
+    </div>
+
+    <!-- Progress -->
+    <div id="progress-card" class="card hidden">
+      <div class="progress-section">
+        <div class="progress-header">
+          <div>
+            <div id="progress-percent" class="progress-percent">0%</div>
+            <span class="progress-text">Completion</span>
+          </div>
+          <div id="progress-count" class="progress-count">0/0 Items</div>
+        </div>
+
+        <div class="progress-bar-bg">
+          <div id="progress-bar" class="progress-bar-fill"></div>
+        </div>
+
+        <div id="current-item-box" class="current-item hidden">
+          <div class="current-item-dot"></div>
+          <span id="current-item-name">Processing...</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <button id="start-btn" class="btn btn-primary" disabled style="opacity: 0.5;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5v14l11-7z" />
+      </svg>
+      Start Learning
+    </button>
+
+    <button id="stop-btn" class="btn btn-danger hidden">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6 6h12v12H6z" />
+      </svg>
+      Stop Processing
+    </button>
+
+    <div class="footer-text">Capysera v1.0 •</div>
+  </div>
+
+  <script type="module" src="script.ts"></script>
 </body>
 
 </html>

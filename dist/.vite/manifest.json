@@ -1,9 +1,17 @@
 {
   "../../../../../@crx/manifest": {
-    "file": "assets/crx-manifest.js-DofCfXv-.js",
+    "file": "assets/crx-manifest.js-DbdP0dRq.js",
     "name": "crx-manifest.js",
     "src": "../../../../../@crx/manifest",
     "isEntry": true
+  },
+  "public/icon.png": {
+    "file": "assets/icon-Bq8TwdFu.png",
+    "src": "public/icon.png"
+  },
+  "src/assets/icons/icon.png": {
+    "file": "assets/icon-Bq8TwdFu.png",
+    "src": "public/icon.png"
   },
   "src/background/index.ts": {
     "file": "assets/index.ts-QllDTcXt.js",
@@ -12,15 +20,27 @@
     "isEntry": true
   },
   "src/content/index.ts": {
-    "file": "assets/index.ts-CdZgc3nH.js",
+    "file": "assets/index.ts-BD6dbNcx.js",
     "name": "index.ts",
     "src": "src/content/index.ts",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/index-D7gsdeC3.css"
+    ],
+    "assets": [
+      "assets/icon-Bq8TwdFu.png"
+    ]
   },
   "src/popup/index.html": {
-    "file": "assets/index.html-D3sh4G2O.js",
+    "file": "assets/index.html-Bu5AZShw.js",
     "name": "index.html",
     "src": "src/popup/index.html",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/index-BPSJQGaB.css"
+    ],
+    "assets": [
+      "assets/icon-Bq8TwdFu.png"
+    ]
   }
 }

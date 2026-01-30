@@ -1,8 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Skipera - Coursera Auto Complete",
+  "name": "Capysera",
   "version": "1.0.0",
   "description": "Automatically complete Coursera videos and reading materials",
+  "icons": {
+    "16": "public/icon.png",
+    "48": "public/icon.png",
+    "128": "public/icon.png"
+  },
   "permissions": [
     "cookies",
     "storage",
@@ -19,8 +24,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.coursera.org/*"],
-      "js": ["src/content/index.ts"],
+      "matches": [
+        "https://www.coursera.org/*"
+      ],
+      "js": [
+        "src/content/index.ts"
+      ],
       "run_at": "document_end"
     }
   ],

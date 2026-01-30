@@ -11,6 +11,11 @@ import {
   completeReading,
 } from './api-bridge';
 import type { CourseItem, VideoMetadata, ProcessingProgress, ProcessingItem } from '../api/types';
+import iconPath from '../assets/icons/icon.png';
+import './styles.css'; // Import styles for bundling
+
+// Content script injects into web pages - need full extension URL for images to load
+const iconUrl = chrome.runtime.getURL(iconPath.replace(/^\//, ''));
 
 // Extract course slug from URL
 function extractSlugFromUrl(url: string): string | null {
@@ -21,7 +26,7 @@ function extractSlugFromUrl(url: string): string | null {
 // Store slug when page loads
 function init(): void {
   const slug = extractSlugFromUrl(window.location.href);
-  
+
   if (slug) {
     console.log(`[Skipera] Detected course: ${slug}`);
     chrome.storage.local.set({ currentSlug: slug });
@@ -81,14 +86,14 @@ async function handleMessage(
       case 'GET_COURSE_INFO': {
         const { slug } = message.payload as { slug: string };
         const result = await getCourseInfo(slug);
-        
+
         if (result) {
           currentCourseId = result.courseId;
-          
+
           const videos = result.items.filter(i => i.contentSummary.typeName === 'lecture').length;
           const readings = result.items.filter(i => i.contentSummary.typeName === 'supplement').length;
-          const assignments = result.items.filter(i => 
-            i.contentSummary.typeName === 'staffGraded' || 
+          const assignments = result.items.filter(i =>
+            i.contentSummary.typeName === 'staffGraded' ||
             i.contentSummary.typeName === 'ungradedAssignment'
           ).length;
 
@@ -116,7 +121,7 @@ async function handleMessage(
         }
 
         const { slug, items } = message.payload as { slug: string; items: CourseItem[] };
-        
+
         // Start processing in background
         processItems(slug, items);
         sendResponse({ success: true, message: 'Processing started' });
@@ -199,7 +204,7 @@ async function processItems(slug: string, items: CourseItem[]): Promise<void> {
 
   // Process items in batches for speed (5 items at a time)
   const BATCH_SIZE = 5;
-  
+
   for (let batchStart = 0; batchStart < items.length; batchStart += BATCH_SIZE) {
     if (shouldStop) {
       console.log('[Skipera] Processing stopped by user');
@@ -208,7 +213,7 @@ async function processItems(slug: string, items: CourseItem[]): Promise<void> {
 
     const batchEnd = Math.min(batchStart + BATCH_SIZE, items.length);
     const batch = items.slice(batchStart, batchEnd);
-    
+
     console.log(`[Skipera] Processing batch ${Math.floor(batchStart / BATCH_SIZE) + 1} (${batch.length} items)`);
 
     // Process batch in parallel
@@ -216,7 +221,7 @@ async function processItems(slug: string, items: CourseItem[]): Promise<void> {
       batch.map(async (item, batchIndex) => {
         const i = batchStart + batchIndex;
         const processingItem = progress.items[i] as ProcessingItem;
-        
+
         processingItem.status = 'processing';
         progress.current = item.name;
         sendProgress(progress);
@@ -261,25 +266,25 @@ async function processItems(slug: string, items: CourseItem[]): Promise<void> {
 
   isProcessing = false;
   progress.current = undefined;
-  
+
   const endTime = Date.now();
   const totalTime = ((endTime - startTime) / 1000).toFixed(1);
-  
+
   console.log(`[Skipera] ✓ Completed ${progress.completed}/${progress.total} items in ${totalTime}s`);
   if (progress.failed > 0) {
     console.log(`[Skipera] ✗ Failed: ${progress.failed}`);
   }
-  
+
   // Show success toast
   if (progress.completed > 0) {
     showToast(`✓ Hoàn thành ${progress.completed}/${progress.total} items trong ${totalTime}s! Đang refresh...`, 'success');
-    
+
     // Auto refresh after 2 seconds
     setTimeout(() => {
       window.location.reload();
     }, 2000);
   }
-  
+
   chrome.runtime.sendMessage({
     type: 'PROCESSING_COMPLETE',
     payload: progress,
@@ -308,7 +313,7 @@ async function processVideo(slug: string, item: CourseItem): Promise<boolean> {
     // Full flow with minimal delay
     const userId = currentUserId;
     const courseId = currentCourseId;
-    
+
     const started = await watchVideoStart(userId, slug, item.id);
     if (!started) return false;
 
@@ -316,7 +321,7 @@ async function processVideo(slug: string, item: CourseItem): Promise<boolean> {
     const [progressResult, endResult] = await Promise.all([
       updateVideoProgress(userId, courseId, metadata.trackingId, item.timeCommitment),
       // Tiny delay before ending (Coursera needs this)
-      new Promise(resolve => setTimeout(resolve, 100)).then(() => 
+      new Promise(resolve => setTimeout(resolve, 100)).then(() =>
         watchVideoEnd(userId, slug, item.id)
       )
     ]);
@@ -333,7 +338,7 @@ async function processReading(itemId: string): Promise<boolean> {
 function sendProgress(progress: ProcessingProgress): void {
   currentProgress = progress; // Update for inline popup
   updateInlinePopup(); // Update inline popup if open
-  
+
   chrome.runtime.sendMessage({
     type: 'PROGRESS_UPDATE',
     payload: progress,
@@ -345,49 +350,23 @@ function sendProgress(progress: ProcessingProgress): void {
 // Add visual indicator at bottom right with click to open inline popup
 function addIndicator(): void {
   if (document.getElementById('skipera-indicator')) return;
-  
+
   const indicator = document.createElement('div');
   indicator.id = 'skipera-indicator';
   indicator.innerHTML = `
-    <div id="skipera-badge" style="
-      position: fixed !important;
-      bottom: 20px !important;
-      right: 20px !important;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 10px 18px;
-      border-radius: 25px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 2147483647 !important;
-      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.5);
-      cursor: pointer;
-      display: flex !important;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.3s ease;
-      pointer-events: auto !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-    "
-    onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 6px 25px rgba(102, 126, 234, 0.6)';"
-    onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 20px rgba(102, 126, 234, 0.5)';"
-    >
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-      </svg>
-      Skipera
+    <div id="skipera-badge">
+      <img src="${iconUrl}" alt="Skipera" width="18" height="18" class="skipera-icon-bounce" />
     </div>
   `;
-  
+
   document.body.appendChild(indicator);
-  
+
   // Add click handler to show inline popup
   const badge = document.getElementById('skipera-badge');
   if (badge) {
     badge.addEventListener('click', toggleInlinePopup);
   }
-  
+
   // Force visibility
   setTimeout(() => {
     const elem = document.getElementById('skipera-indicator');
@@ -402,7 +381,7 @@ function addIndicator(): void {
 // Toggle inline popup
 function toggleInlinePopup(): void {
   const existingPopup = document.getElementById('skipera-inline-popup');
-  
+
   if (existingPopup) {
     // Close popup with animation
     existingPopup.style.animation = 'slideOut 0.3s ease forwards';
@@ -417,88 +396,45 @@ function toggleInlinePopup(): void {
 function showInlinePopup(): void {
   const popup = document.createElement('div');
   popup.id = 'skipera-inline-popup';
-  
+
   // Get current progress
-  const progressText = currentProgress 
+  const progressText = currentProgress
     ? `${currentProgress.completed}/${currentProgress.total} (${Math.round((currentProgress.completed + currentProgress.failed) / currentProgress.total * 100)}%)`
     : 'Ready';
-  
+
   popup.innerHTML = `
-    <style>
-      @keyframes slideIn {
-        from { transform: translateY(20px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-      }
-      @keyframes slideOut {
-        from { transform: translateY(0); opacity: 1; }
-        to { transform: translateY(20px); opacity: 0; }
-      }
-    </style>
-    <div style="
-      position: fixed !important;
-      bottom: 80px !important;
-      right: 20px !important;
-      width: 320px;
-      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
-      border-radius: 16px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-      z-index: 2147483646 !important;
-      padding: 20px;
-      color: white;
-      animation: slideIn 0.3s ease forwards;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    ">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h3 style="margin: 0; font-size: 18px; font-weight: 700; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-          ⚡ Skipera
-        </h3>
-        <div id="skipera-close" style="cursor: pointer; font-size: 20px; opacity: 0.7; transition: opacity 0.2s;"
-             onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.7'">
-          ✕
-        </div>
-      </div>
-      
-      <div style="background: rgba(255, 255, 255, 0.05); padding: 12px; border-radius: 10px; margin-bottom: 12px;">
-        <div style="font-size: 13px; color: #8b8b9e; margin-bottom: 4px;">Course</div>
-        <div style="font-size: 14px; font-weight: 600;">${extractSlugFromUrl(window.location.href) || 'Not detected'}</div>
-      </div>
-      
-      <div style="background: rgba(255, 255, 255, 0.05); padding: 12px; border-radius: 10px; margin-bottom: 16px;">
-        <div style="font-size: 13px; color: #8b8b9e; margin-bottom: 4px;">Progress</div>
-        <div data-progress style="font-size: 20px; font-weight: 700; color: #667eea;">${progressText}</div>
-      </div>
-      
-      <button id="skipera-start-btn" style="
-        width: 100%;
-        padding: 12px;
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        border: none;
-        border-radius: 10px;
-        color: white;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
-      "
-      onmouseover="this.style.transform='scale(1.02)'; this.style.boxShadow='0 6px 20px rgba(102, 126, 234, 0.4)';"
-      onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='none';">
-        ${isProcessing ? '⏹️ Stop Processing' : '⚡ Start Auto-Complete'}
-      </button>
-      
-      <div style="margin-top: 12px; text-align: center; font-size: 11px; color: #8b8b9e;">
-        Click extension icon for detailed view
-      </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h3><img src="${iconUrl}" alt="" width="18" height="18" class="skipera-icon-bounce" style="vertical-align: middle;" /> Capysera</h3>
+      <div id="skipera-close">✕</div>
+    </div>
+    
+    <div class="skipera-info-box">
+      <div class="skipera-label">Course</div>
+      <div class="skipera-value">${extractSlugFromUrl(window.location.href) || 'Not detected'}</div>
+    </div>
+    
+    <div class="skipera-info-box">
+      <div class="skipera-label">Progress</div>
+      <div data-progress class="skipera-progress-text">${progressText}</div>
+    </div>
+    
+    <button id="skipera-start-btn">
+      ${isProcessing ? '⏹ Stop Processing' : 'Start Processing'}
+    </button>
+    
+    <div style="margin-top: 12px; text-align: center; font-size: 11px; color: #8b8b9e;">
+      Capysera V1.0
     </div>
   `;
-  
+
   document.body.appendChild(popup);
-  
+
   // Add event listeners
   const closeBtn = document.getElementById('skipera-close');
   if (closeBtn) {
     closeBtn.addEventListener('click', () => toggleInlinePopup());
   }
-  
+
   const startBtn = document.getElementById('skipera-start-btn');
   if (startBtn) {
     startBtn.addEventListener('click', handleInlineStart);
@@ -510,31 +446,31 @@ async function handleInlineStart(): Promise<void> {
   if (isProcessing) {
     shouldStop = true;
     showToast('⏹️ Stopping...', 'info');
-    updateInlinePopupButton('⚡ Start Auto-Complete', false);
+    updateInlinePopupButton('Start Processing', false);
   } else {
     const slug = extractSlugFromUrl(window.location.href);
     if (!slug) {
       showToast('❌ No course detected', 'error');
       return;
     }
-    
+
     // Update button to show processing state
     updateInlinePopupButton('⏳ Processing...', true);
-    
+
     // Get course info and start processing
     const courseInfo = await getCourseInfo(slug);
     if (!courseInfo) {
       showToast('❌ Failed to load course', 'error');
-      updateInlinePopupButton('⚡ Start Auto-Complete', false);
+      updateInlinePopupButton('Start Processing', false);
       return;
     }
-    
+
     const items = courseInfo.items.filter(
-      item => item.contentSummary.typeName === 'lecture' || 
-              item.contentSummary.typeName === 'supplement' ||
-              item.contentSummary.typeName === 'ungradedAssignment'
+      item => item.contentSummary.typeName === 'lecture' ||
+        item.contentSummary.typeName === 'supplement' ||
+        item.contentSummary.typeName === 'ungradedAssignment'
     );
-    
+
     await processItems(slug, items);
   }
 }
@@ -545,8 +481,6 @@ function updateInlinePopupButton(text: string, disabled: boolean): void {
   if (btn) {
     btn.textContent = text;
     (btn as HTMLButtonElement).disabled = disabled;
-    btn.style.opacity = disabled ? '0.6' : '1';
-    btn.style.cursor = disabled ? 'not-allowed' : 'pointer';
   }
 }
 
@@ -556,12 +490,12 @@ function updateInlinePopup(): void {
   if (progressDiv && currentProgress) {
     const percentage = Math.round((currentProgress.completed + currentProgress.failed) / currentProgress.total * 100);
     progressDiv.textContent = `${currentProgress.completed}/${currentProgress.total} (${percentage}%)`;
-    
+
     // Update button based on state
     if (isProcessing) {
       updateInlinePopupButton('⏹️ Stop Processing', false);
     } else {
-      updateInlinePopupButton('⚡ Start Auto-Complete', false);
+      updateInlinePopupButton('Start Processing', false);
     }
   }
 }
@@ -573,69 +507,24 @@ function showToast(message: string, type: 'success' | 'info' | 'error' = 'succes
   if (existingToast) {
     existingToast.remove();
   }
-  
+
   const toast = document.createElement('div');
   toast.id = 'skipera-toast';
-  
-  const colors = {
-    success: { bg: '#10b981', shadow: 'rgba(16, 185, 129, 0.4)' },
-    info: { bg: '#3b82f6', shadow: 'rgba(59, 130, 246, 0.4)' },
-    error: { bg: '#ef4444', shadow: 'rgba(239, 68, 68, 0.4)' },
-  };
-  
-  const color = colors[type];
-  
+  toast.className = type;
+
   toast.innerHTML = `
-    <div style="
-      position: fixed !important;
-      top: 30px !important;
-      left: 50% !important;
-      transform: translateX(-50%) translateY(-100px);
-      background: ${color.bg};
-      color: white;
-      padding: 16px 24px;
-      border-radius: 12px;
-      font-size: 15px;
-      font-weight: 600;
-      z-index: 2147483647 !important;
-      box-shadow: 0 10px 30px ${color.shadow};
-      display: flex !important;
-      align-items: center;
-      gap: 12px;
-      animation: slideDown 0.4s ease forwards;
-      pointer-events: auto !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-    ">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <path d="M20 6L9 17l-5-5"/>
-      </svg>
-      ${message}
-    </div>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <path d="M20 6L9 17l-5-5"/>
+    </svg>
+    ${message}
   `;
-  
-  // Add animation
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes slideDown {
-      to { transform: translateX(-50%) translateY(0); }
-    }
-    @keyframes slideUp {
-      from { transform: translateX(-50%) translateY(0); opacity: 1; }
-      to { transform: translateX(-50%) translateY(-100px); opacity: 0; }
-    }
-  `;
-  document.head.appendChild(style);
-  
+
   document.body.appendChild(toast);
-  
+
   // Remove after 3 seconds
   setTimeout(() => {
-    const toastElement = toast.querySelector('div') as HTMLElement;
-    if (toastElement) {
-      toastElement.style.animation = 'slideUp 0.4s ease forwards';
-      setTimeout(() => toast.remove(), 400);
-    }
+    toast.style.animation = 'slideUpToast 0.4s ease forwards';
+    setTimeout(() => toast.remove(), 400);
   }, 3000);
 }
 
